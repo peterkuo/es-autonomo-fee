@@ -47,3 +47,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs es-autonomo-fee
 ## 已知限制與下一步
 - 未包含特定自治區額外補助（如 Cuota Cero）與年度 Renta 個人家庭減免累進稅率精算。
 - 下一步：由「GH 發布員」統一執行 `gh repo create`、推送 `main`、啟用 Pages、線上驗收與投遞 `directory-queue`（帶 `data-region="ES"`）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T22:32:17.793Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/es-autonomo-fee（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/es-autonomo-fee/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs es-autonomo-fee --sync --queue` 投遞至 `webApps` 待合批收錄。
