@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="ES Autónomo Quota & IRPF — offline Spanish self-employed calculator for the 15-tier Seguridad Social real net income quota, Tarifa Plana €80, 7% generic deduction, and quarterly IRPF.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ES Autónomo Quota & IRPF">
+  <meta property="og:description" content="Calculate Spain's 15-tier Autónomo Seguridad Social quota, Tarifa Plana €80, 7% generic deduction, and quarterly IRPF withholding offline.">
+  <title>ES Autónomo Quota &amp; IRPF</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">ES Autónomo Quota &amp; IRPF</strong>
+          <span class="region-badge" data-text="regionBadge">ES · Spain</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Monthly Seguridad Social Quota</span>
+        <span id="statusPill" class="status-pill" data-regime="standard">Tramo 7/15 · General</span>
+      </div>
+      <div class="hero-metric">
+        <output id="quotaValue" dir="ltr">360,29 €</output>
+        <span id="perMonthUnit" class="sub-metric" data-text="perMonth">/ mo</span>
+      </div>
+      <div id="tarifaBanner" class="sub-note" hidden></div>
+      <div class="hero-foot">
+        <span class="muted" data-text="netTakeHomeLabel">Est. net take-home</span>
+        <strong id="takeHomeValue" class="num accent-text" dir="ltr">0,00 €</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="split-row">
+        <div class="field">
+          <span class="label" data-text="planLabel">Social Security Regime</span>
+          <div class="seg-row" role="group">
+            <button type="button" class="mode-btn" data-plan="standard" data-text="planStandard">15-Tier Real Income</button>
+            <button type="button" class="mode-btn" data-plan="tarifa_plana" data-text="planTarifa">Tarifa Plana (€80/mo)</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label" data-text="irpfModeLabel">Quarterly IRPF Withholding</span>
+          <div class="seg-row three-col" role="group">
+            <button type="button" class="mode-btn" data-irpf="m130" data-text="irpfM130">Modelo 130 (20%)</button>
+            <button type="button" class="mode-btn" data-irpf="ret15" data-text="irpfRet15">Invoice 15%</button>
+            <button type="button" class="mode-btn" data-irpf="ret7" data-text="irpfRet7">Invoice 7% (New)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="gross" class="label" data-text="grossLabel">Monthly gross (excl. VAT, €)</label>
+          <div class="stepper">
+            <button id="grossDown" type="button" aria-label="-100">−100</button>
+            <input id="gross" type="number" inputmode="decimal" min="0" max="50000" step="50" value="2500">
+            <button id="grossUp" type="button" aria-label="+100">+100</button>
+          </div>
+          <input id="grossRange" type="range" min="0" max="10000" step="50" value="2500" aria-label="Monthly gross slider">
+        </div>
+
+        <div class="field">
+          <label for="expenses" class="label" data-text="expensesLabel">Deductible expenses (excl. SS, €)</label>
+          <div class="stepper">
+            <button id="expDown" type="button" aria-label="-50">−50</button>
+            <input id="expenses" type="number" inputmode="decimal" min="0" max="50000" step="25" value="400">
+            <button id="expUp" type="button" aria-label="+50">+50</button>
+          </div>
+          <input id="expRange" type="range" min="0" max="5000" step="25" value="400" aria-label="Monthly deductible expenses slider">
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">15-Tier Quota Ladder (2025–2026 RETA)</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-active"></i><span data-text="chartLegendActive">Your tramo</span></span>
+          <span class="leg-item"><i class="swatch swatch-other"></i><span data-text="chartLegendOther">Min. quota</span></span>
+          <span class="leg-item"><i class="swatch swatch-tarifa"></i><span data-text="chartLegendTarifa">Tarifa Plana €80</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="tramoSvg" viewBox="0 0 640 218" role="img" aria-label="15-tier Seguridad Social quota ladder"></svg>
+      </div>
+      <div id="tierInspectBar" class="inspect-note num"></div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span id="bdCompLabel" data-text="breakdownComputable">Computable net (−7%)</span>
+          <strong id="bdComp" class="num" dir="ltr">0,00 €</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="breakdownTierBase">Tramo &amp; min. base</span>
+          <strong id="bdTierBase" class="num" dir="ltr">T1 · 653,59 €</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="breakdownIrpfQ">Quarterly IRPF</span>
+          <strong id="bdIrpfQ" class="num" dir="ltr">0,00 €</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="breakdownNetMonth">Est. monthly net</span>
+          <strong id="bdNetMonth" class="num accent-text" dir="ltr">0,00 €</strong>
+        </div>
+      </div>
+
+      <div id="quarterlyReserve" class="reserve-banner num"></div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="deductionHeading">Generic Deduction &amp; Rate Basis</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-type="individual" data-text="typeIndividual">Individual autónomo (7% generic deduction)</button>
+        <button type="button" class="rule-btn" data-type="societario" data-text="typeSocietario">Corporate autónomo / Societario (3%)</button>
+      </div>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-year="2026" data-text="rate2026">2026 Rate (31.5% incl. 0.9% MEI)</button>
+        <button type="button" class="rule-btn" data-year="2025" data-text="rate2025">2025 Rate (31.4% incl. 0.8% MEI)</button>
+      </div>
+      <p data-text="ruleNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="es-autonomo-fee.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=es-autonomo-fee&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
