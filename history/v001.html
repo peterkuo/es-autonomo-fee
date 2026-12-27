@@ -1,0 +1,1593 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="ES Autónomo Quota & IRPF — offline Spanish self-employed calculator for the 15-tier Seguridad Social real net income quota, Tarifa Plana €80, 7% generic deduction, and quarterly IRPF.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ES Autónomo Quota & IRPF">
+  <meta property="og:description" content="Calculate Spain's 15-tier Autónomo Seguridad Social quota, Tarifa Plana €80, 7% generic deduction, and quarterly IRPF withholding offline.">
+  <title>ES Autónomo Quota &amp; IRPF</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --gold: #9a5b13;
+  --gold-soft: #fbf2e1;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 8px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-regime="tarifa_plana"] {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#quotaValue {
+  font-size: clamp(2.1rem, 7vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.sub-note {
+  font-size: 0.82rem;
+  color: var(--gold);
+  font-weight: 600;
+}
+.sub-note[hidden] { display: none }
+
+.hero-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.94rem;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+.accent-text { color: var(--accent) }
+
+.split-row {
+  display: grid;
+  gap: 10px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.seg-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-row.three-col {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mode-btn {
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  min-height: 46px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  line-height: 1.25;
+}
+
+.mode-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 48px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.swatch-active { background: var(--accent) }
+.swatch-other { background: #c6c3b6 }
+.swatch-tarifa { width: 12px; height: 0; border-top: 2px dashed var(--gold) }
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#tramoSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.inspect-note {
+  font-size: 0.82rem;
+  color: var(--muted);
+  min-height: 1.25rem;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.92rem;
+}
+
+.reserve-banner {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .seg-row.three-col { grid-template-columns: 1fr }
+  .num-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+#share { display: block; width: 100%; margin-top: .75rem; margin-bottom: .75rem; background: var(--soft); font-weight: 600; overflow-wrap: anywhere }
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rule-list {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px;
+}
+
+.rule-btn {
+  text-align: start;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.rule-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">ES Autónomo Quota &amp; IRPF</strong>
+          <span class="region-badge" data-text="regionBadge">ES · Spain</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Monthly Seguridad Social Quota</span>
+        <span id="statusPill" class="status-pill" data-regime="standard">Tramo 7/15 · General</span>
+      </div>
+      <div class="hero-metric">
+        <output id="quotaValue" dir="ltr">360,29 €</output>
+        <span id="perMonthUnit" class="sub-metric" data-text="perMonth">/ mo</span>
+      </div>
+      <div id="tarifaBanner" class="sub-note" hidden></div>
+      <div class="hero-foot">
+        <span class="muted" data-text="netTakeHomeLabel">Est. net take-home</span>
+        <strong id="takeHomeValue" class="num accent-text" dir="ltr">0,00 €</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="split-row">
+        <div class="field">
+          <span class="label" data-text="planLabel">Social Security Regime</span>
+          <div class="seg-row" role="group">
+            <button type="button" class="mode-btn" data-plan="standard" data-text="planStandard">15-Tier Real Income</button>
+            <button type="button" class="mode-btn" data-plan="tarifa_plana" data-text="planTarifa">Tarifa Plana (€80/mo)</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label" data-text="irpfModeLabel">Quarterly IRPF Withholding</span>
+          <div class="seg-row three-col" role="group">
+            <button type="button" class="mode-btn" data-irpf="m130" data-text="irpfM130">Modelo 130 (20%)</button>
+            <button type="button" class="mode-btn" data-irpf="ret15" data-text="irpfRet15">Invoice 15%</button>
+            <button type="button" class="mode-btn" data-irpf="ret7" data-text="irpfRet7">Invoice 7% (New)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="gross" class="label" data-text="grossLabel">Monthly gross (excl. VAT, €)</label>
+          <div class="stepper">
+            <button id="grossDown" type="button" aria-label="-100">−100</button>
+            <input id="gross" type="number" inputmode="decimal" min="0" max="50000" step="50" value="2500">
+            <button id="grossUp" type="button" aria-label="+100">+100</button>
+          </div>
+          <input id="grossRange" type="range" min="0" max="10000" step="50" value="2500" aria-label="Monthly gross slider">
+        </div>
+
+        <div class="field">
+          <label for="expenses" class="label" data-text="expensesLabel">Deductible expenses (excl. SS, €)</label>
+          <div class="stepper">
+            <button id="expDown" type="button" aria-label="-50">−50</button>
+            <input id="expenses" type="number" inputmode="decimal" min="0" max="50000" step="25" value="400">
+            <button id="expUp" type="button" aria-label="+50">+50</button>
+          </div>
+          <input id="expRange" type="range" min="0" max="5000" step="25" value="400" aria-label="Monthly deductible expenses slider">
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">15-Tier Quota Ladder (2025–2026 RETA)</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-active"></i><span data-text="chartLegendActive">Your tramo</span></span>
+          <span class="leg-item"><i class="swatch swatch-other"></i><span data-text="chartLegendOther">Min. quota</span></span>
+          <span class="leg-item"><i class="swatch swatch-tarifa"></i><span data-text="chartLegendTarifa">Tarifa Plana €80</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="tramoSvg" viewBox="0 0 640 218" role="img" aria-label="15-tier Seguridad Social quota ladder"></svg>
+      </div>
+      <div id="tierInspectBar" class="inspect-note num"></div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span id="bdCompLabel" data-text="breakdownComputable">Computable net (−7%)</span>
+          <strong id="bdComp" class="num" dir="ltr">0,00 €</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="breakdownTierBase">Tramo &amp; min. base</span>
+          <strong id="bdTierBase" class="num" dir="ltr">T1 · 653,59 €</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="breakdownIrpfQ">Quarterly IRPF</span>
+          <strong id="bdIrpfQ" class="num" dir="ltr">0,00 €</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="breakdownNetMonth">Est. monthly net</span>
+          <strong id="bdNetMonth" class="num accent-text" dir="ltr">0,00 €</strong>
+        </div>
+      </div>
+
+      <div id="quarterlyReserve" class="reserve-banner num"></div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="deductionHeading">Generic Deduction &amp; Rate Basis</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-type="individual" data-text="typeIndividual">Individual autónomo (7% generic deduction)</button>
+        <button type="button" class="rule-btn" data-type="societario" data-text="typeSocietario">Corporate autónomo / Societario (3%)</button>
+      </div>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-year="2026" data-text="rate2026">2026 Rate (31.5% incl. 0.9% MEI)</button>
+        <button type="button" class="rule-btn" data-year="2025" data-text="rate2025">2025 Rate (31.4% incl. 0.8% MEI)</button>
+      </div>
+      <p data-text="ruleNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=es-autonomo-fee&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Spain-specific app: UI supports Spanish (es) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "ES Autónomo Quota & IRPF",
+    "regionBadge": "ES · Spain",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Rules",
+    "close": "Close",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "heroLabel": "Monthly Seguridad Social Quota",
+    "perMonth": "/ mo",
+    "tarifaNote": "Tarifa Plana · saves {save}/mo vs Tramo {tier}",
+    "tierStatusLabel": "Tramo {tier}/15 · {table}",
+    "tarifaStatusLabel": "Tarifa Plana · €80/mo",
+    "tableReduced": "Reduced table",
+    "tableGeneral": "General table",
+    "netTakeHomeLabel": "Est. net take-home",
+    "planLabel": "Social Security Regime",
+    "planStandard": "15-Tier Real Income",
+    "planTarifa": "Tarifa Plana (€80/mo)",
+    "irpfModeLabel": "Quarterly IRPF Withholding",
+    "irpfM130": "Modelo 130 (20%)",
+    "irpfRet15": "Invoice 15%",
+    "irpfRet7": "Invoice 7% (New)",
+    "grossLabel": "Monthly gross (excl. VAT, €)",
+    "expensesLabel": "Deductible expenses (excl. SS, €)",
+    "chartTitle": "15-Tier Quota Ladder (2025–2026 RETA)",
+    "chartLegendActive": "Your tramo",
+    "chartLegendOther": "Min. quota",
+    "chartLegendTarifa": "Tarifa Plana €80",
+    "inspectHint": "Tap any bar to inspect a tramo",
+    "inspectPrefix": "Tramo {tier}",
+    "inspectRangeAbove": "> {min}",
+    "breakdownComputable": "Computable net (−{pct}%)",
+    "breakdownTierBase": "Tramo & min. base",
+    "breakdownIrpfQ": "Quarterly IRPF",
+    "breakdownNetMonth": "Est. monthly net",
+    "quarterlyBox": "Quarterly cash reserve (3 mo SS + IRPF): {total}",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (Spain 2025–2026 RETA & AEAT). Not official legal, tax, or financial advice.",
+    "deductionHeading": "Generic Deduction & Rate Basis",
+    "typeIndividual": "Individual autónomo (7% generic deduction)",
+    "typeSocietario": "Corporate autónomo / Societario (3%)",
+    "rate2026": "2026 Rate (31.5% incl. 0.9% MEI)",
+    "rate2025": "2025 Rate (31.4% incl. 0.8% MEI)",
+    "ruleNote": "Seguridad Social calculates computable net as (Gross − Deductible expenses) minus the 7% generic deduction (3% for societarios) to assign one of the 15 RETA brackets. Modelo 130 estimates 20% of net profit after SS and 5% simplified expenses (max €2,000/yr).",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Built specifically for Spain's RETA self-employed system (ES). Constants reflect official Seguridad Social 15-tier minimum bases (2025–2026), Tarifa Plana (€80/mo), 7% generic deduction, and AEAT Modelo 130 / 15% & 7% invoice withholding rules. For personal estimation only — verify final filings with your gestor or AEAT / Importass.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "ES Autónomo Quota & IRPF ({regime})\nGross: {gross}/mo · Expenses: {expenses}/mo\nComputable net (-{pct}%): {compNet}/mo (Tramo {tier})\nSS Quota: {ss}/mo · Quarterly IRPF ({irpfMode}): {irpfQ}\nEst. net take-home: {net}/mo"
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Cuota Autónomo e IRPF (ES)",
+    "regionBadge": "ES · España",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda y tramos",
+    "close": "Cerrar",
+    "share": "Compartir",
+    "shareCopied": "Enlace copiado.",
+    "shareFailed": "No se pudo compartir ni copiar el enlace.",
+    "heroLabel": "Cuota mensual Seguridad Social",
+    "perMonth": "/ mes",
+    "tarifaNote": "Tarifa Plana · ahorra {save}/mes frente al Tramo {tier}",
+    "tierStatusLabel": "Tramo {tier}/15 · {table}",
+    "tarifaStatusLabel": "Tarifa Plana · 80 €/mes",
+    "tableReduced": "Tabla reducida",
+    "tableGeneral": "Tabla general",
+    "netTakeHomeLabel": "Neto bolsillo estimado",
+    "planLabel": "Régimen Seguridad Social",
+    "planStandard": "15 tramos ingresos reales",
+    "planTarifa": "Tarifa Plana (80 €/mes)",
+    "irpfModeLabel": "IRPF trimestral / retención",
+    "irpfM130": "Modelo 130 (20%)",
+    "irpfRet15": "Factura 15%",
+    "irpfRet7": "Factura 7% (Nuevo)",
+    "grossLabel": "Facturación mensual (sin IVA, €)",
+    "expensesLabel": "Gastos deducibles (sin cuota SS, €)",
+    "chartTitle": "Escalera de 15 tramos (RETA 2025–2026)",
+    "chartLegendActive": "Tu tramo",
+    "chartLegendOther": "Cuota mín.",
+    "chartLegendTarifa": "Tarifa Plana 80 €",
+    "inspectHint": "Toca una barra para ver el detalle del tramo",
+    "inspectPrefix": "Tramo {tier}",
+    "inspectRangeAbove": "> {min}",
+    "breakdownComputable": "Rend. neto (−{pct}%)",
+    "breakdownTierBase": "Tramo y base mín.",
+    "breakdownIrpfQ": "IRPF trimestral",
+    "breakdownNetMonth": "Neto mensual est.",
+    "quarterlyBox": "Provisión trimestral (3 meses SS + IRPF): {total}",
+    "copySummary": "Copiar resumen",
+    "reset": "Restablecer",
+    "copied": "Resumen copiado al portapapeles.",
+    "copyFallback": "No se pudo copiar. Selecciona y copia desde la pantalla.",
+    "resetDone": "Valores restablecidos.",
+    "undo": "Deshacer",
+    "disclaimerShort": "Solo cálculo orientativo local (España RETA 2025–2026 y AEAT). No es asesoramiento fiscal, contable ni legal.",
+    "deductionHeading": "Deducción genérica y tipo aplicable",
+    "typeIndividual": "Autónomo persona física (7% deducción genérica)",
+    "typeSocietario": "Autónomo societario (3% deducción genérica)",
+    "rate2026": "Tipo 2026 (31,5% incl. MEI 0,9%)",
+    "rate2025": "Tipo 2025 (31,4% incl. MEI 0,8%)",
+    "ruleNote": "La Seguridad Social calcula el rendimiento neto computable como (Ingresos − Gastos deducibles) menos la deducción genérica del 7% (3% societarios) para ubicar tu tramo RETA de 15 niveles. El Modelo 130 estima el 20% del beneficio tras restar la cuota SS y el 5% de difícil justificación (máx. 2.000 €/año).",
+    "regionHeading": "Ámbito geográfico y exención de responsabilidad",
+    "regionNotice": "Diseñado exclusivamente para trabajadores autónomos en España (ES). Usa las bases mínimas oficiales RETA de 15 tramos (2025–2026), Tarifa Plana estatal (80 €/mes), deducción genérica del 7% y reglas AEAT de Modelo 130 y retenciones del 15% o 7%. Estimación local orientativa: confirma siempre con tu gestoría, AEAT o Importass.",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "moreApps": "Más apps de TaiOne ↗",
+    "moreAppsAria": "Más apps de TaiOne (se abre en una nueva pestaña)",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "summaryTemplate": "Cuota Autónomo e IRPF ES ({regime})\nFacturación: {gross}/mes · Gastos: {expenses}/mes\nRend. neto (-{pct}%): {compNet}/mes (Tramo {tier})\nCuota SS: {ss}/mes · IRPF trimestral ({irpfMode}): {irpfQ}\nNeto estimado: {net}/mes"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Spain Autónomo Seguridad Social (RETA 15-tier real net income system, 2025-2026)
+// and quarterly IRPF withholding / Modelo 130 calculator. All amounts in EUR.
+
+const AUTONOMO_TIERS = Object.freeze([
+  { tier: 1,  table: 'reduced', minNet: 0,       maxNet: 670,     baseMin: 653.59,  baseMax: 718.94 },
+  { tier: 2,  table: 'reduced', minNet: 670.01,  maxNet: 900,     baseMin: 718.95,  baseMax: 900.00 },
+  { tier: 3,  table: 'reduced', minNet: 900.01,  maxNet: 1166.70, baseMin: 849.67,  baseMax: 1166.70 },
+  { tier: 4,  table: 'general', minNet: 1166.71, maxNet: 1300,    baseMin: 950.98,  baseMax: 1300.00 },
+  { tier: 5,  table: 'general', minNet: 1300.01, maxNet: 1500,    baseMin: 960.78,  baseMax: 1500.00 },
+  { tier: 6,  table: 'general', minNet: 1500.01, maxNet: 1700,    baseMin: 960.78,  baseMax: 1700.00 },
+  { tier: 7,  table: 'general', minNet: 1700.01, maxNet: 1850,    baseMin: 1143.79, baseMax: 1850.00 },
+  { tier: 8,  table: 'general', minNet: 1850.01, maxNet: 2030,    baseMin: 1209.15, baseMax: 2030.00 },
+  { tier: 9,  table: 'general', minNet: 2030.01, maxNet: 2330,    baseMin: 1274.51, baseMax: 2330.00 },
+  { tier: 10, table: 'general', minNet: 2330.01, maxNet: 2760,    baseMin: 1356.21, baseMax: 2760.00 },
+  { tier: 11, table: 'general', minNet: 2760.01, maxNet: 3190,    baseMin: 1437.91, baseMax: 3190.00 },
+  { tier: 12, table: 'general', minNet: 3190.01, maxNet: 3620,    baseMin: 1519.61, baseMax: 3620.00 },
+  { tier: 13, table: 'general', minNet: 3620.01, maxNet: 4050,    baseMin: 1601.31, baseMax: 4050.00 },
+  { tier: 14, table: 'general', minNet: 4050.01, maxNet: 6000,    baseMin: 1732.03, baseMax: 5101.20 },
+  { tier: 15, table: 'general', minNet: 6000.01, maxNet: Infinity,baseMin: 1928.10, baseMax: 5101.20 }
+]);
+
+const TARIFA_PLANA_EUR = 80;
+const SS_RATE_2026 = 0.315; // 28.3% CC + 1.3% CP + 0.9% Cese + 0.1% FP + 0.9% MEI
+const SS_RATE_2025 = 0.314; // 2025 rate with 0.8% MEI
+const IRPF_SIMPLIFIED_DED_CAP_MONTHLY = 2000 / 12;
+
+function roundCents(value) {
+  return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+}
+
+function clampNumber(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizeConfig(input = {}) {
+  const grossMonthly = clampNumber(input.grossMonthly, 0, 50000, 2500);
+  const expensesMonthly = clampNumber(input.expensesMonthly, 0, 50000, 400);
+  const plan = input.plan === 'tarifa_plana' ? 'tarifa_plana' : 'standard';
+  const irpfMode = ['m130', 'ret15', 'ret7'].includes(input.irpfMode) ? input.irpfMode : 'm130';
+  const autonomoType = input.autonomoType === 'societario' ? 'societario' : 'individual';
+  const yearRule = input.yearRule === '2025' ? '2025' : '2026';
+  const inspectTier = clampNumber(Math.round(Number(input.inspectTier)), 1, 15, 0);
+  return { grossMonthly, expensesMonthly, plan, irpfMode, autonomoType, yearRule, inspectTier };
+}
+
+function findTier(computableNetMonthly) {
+  const net = Math.max(0, Number(computableNetMonthly) || 0);
+  for (const t of AUTONOMO_TIERS) {
+    if (net <= t.maxNet) return t;
+  }
+  return AUTONOMO_TIERS[AUTONOMO_TIERS.length - 1];
+}
+
+function calculateAutonomo(input = {}) {
+  const cfg = normalizeConfig(input);
+  const rate = cfg.yearRule === '2025' ? SS_RATE_2025 : SS_RATE_2026;
+  const genericDedRate = cfg.autonomoType === 'societario' ? 0.03 : 0.07;
+
+  // Step 1: Pre-deduction net yield (gross minus deductible expenses, excl. SS)
+  const preNetMonthly = Math.max(0, roundCents(cfg.grossMonthly - cfg.expensesMonthly));
+  const genericDedMonthly = roundCents(preNetMonthly * genericDedRate);
+  const computableNetMonthly = roundCents(preNetMonthly - genericDedMonthly);
+
+  // Step 2: Seguridad Social 15-tier assignment & quota
+  const tierObj = findTier(computableNetMonthly);
+  const standardSsMonthly = roundCents(tierObj.baseMin * rate);
+  const standardSsMaxMonthly = roundCents(tierObj.baseMax * rate);
+  const ssQuotaMonthly = cfg.plan === 'tarifa_plana' ? TARIFA_PLANA_EUR : standardSsMonthly;
+  const tarifaSavingsMonthly = cfg.plan === 'tarifa_plana'
+    ? roundCents(Math.max(0, standardSsMonthly - TARIFA_PLANA_EUR))
+    : 0;
+
+  // Step 3: IRPF (Modelo 130 20% advance vs 15% / 7% invoice withholding)
+  let irpfMonthly = 0;
+  let irpfTaxBaseMonthly = 0;
+  if (cfg.irpfMode === 'm130') {
+    const irpfPreNet = Math.max(0, cfg.grossMonthly - cfg.expensesMonthly - ssQuotaMonthly);
+    const simplifiedDed = Math.min(IRPF_SIMPLIFIED_DED_CAP_MONTHLY, irpfPreNet * 0.05);
+    irpfTaxBaseMonthly = Math.max(0, roundCents(irpfPreNet - simplifiedDed));
+    irpfMonthly = roundCents(irpfTaxBaseMonthly * 0.20);
+  } else if (cfg.irpfMode === 'ret15') {
+    irpfTaxBaseMonthly = cfg.grossMonthly;
+    irpfMonthly = roundCents(cfg.grossMonthly * 0.15);
+  } else if (cfg.irpfMode === 'ret7') {
+    irpfTaxBaseMonthly = cfg.grossMonthly;
+    irpfMonthly = roundCents(cfg.grossMonthly * 0.07);
+  }
+  const irpfQuarterly = roundCents(irpfMonthly * 3);
+
+  // Step 4: Net take-home & quarterly cash reserve
+  const totalContribMonthly = roundCents(ssQuotaMonthly + irpfMonthly);
+  const netTakeHomeMonthly = roundCents(cfg.grossMonthly - cfg.expensesMonthly - totalContribMonthly);
+  const quarterlyReserve = roundCents(ssQuotaMonthly * 3 + irpfQuarterly);
+  const effectiveBurdenPct = cfg.grossMonthly > 0
+    ? roundCents((totalContribMonthly / cfg.grossMonthly) * 100)
+    : 0;
+
+  // All 15 tiers with calculated min/max quotas under the selected year rate
+  const tiers = AUTONOMO_TIERS.map(t => ({
+    ...t,
+    quotaMin: roundCents(t.baseMin * rate),
+    quotaMax: roundCents(t.baseMax * rate),
+    active: t.tier === tierObj.tier
+  }));
+
+  return {
+    config: cfg,
+    rate,
+    genericDedRate,
+    preNetMonthly,
+    genericDedMonthly,
+    computableNetMonthly,
+    tier: {
+      ...tierObj,
+      quotaMin: standardSsMonthly,
+      quotaMax: standardSsMaxMonthly
+    },
+    ssQuotaMonthly,
+    standardSsMonthly,
+    tarifaSavingsMonthly,
+    irpfTaxBaseMonthly,
+    irpfMonthly,
+    irpfQuarterly,
+    totalContribMonthly,
+    netTakeHomeMonthly,
+    quarterlyReserve,
+    effectiveBurdenPct,
+    tiers
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    AUTONOMO_TIERS,
+    TARIFA_PLANA_EUR,
+    SS_RATE_2026,
+    SS_RATE_2025,
+    roundCents,
+    normalizeConfig,
+    findTier,
+    calculateAutonomo
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'es-autonomo-fee.language';
+const stateKey = 'es-autonomo-fee.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  grossMonthly: 2500,
+  expensesMonthly: 400,
+  plan: 'standard',
+  irpfMode: 'm130',
+  autonomoType: 'individual',
+  yearRule: '2026',
+  inspectTier: 0
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:es-autonomo-fee:v001:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:es-autonomo-fee:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:es-autonomo-fee:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatEur(amount) {
+  const loc = currentLang() === 'es' ? 'es-ES' : 'en-IE';
+  return Number(amount).toLocaleString(loc, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }) + ' €';
+}
+
+function formatEurShort(amount) {
+  const loc = currentLang() === 'es' ? 'es-ES' : 'en-IE';
+  return Math.round(Number(amount)).toLocaleString(loc) + ' €';
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'es-autonomo-fee', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:es-autonomo-fee:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:es-autonomo-fee:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const code = currentLang();
+    const t = messages[code];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderChart(result) {
+  const svg = el('tramoSvg');
+  if (!svg) return;
+  const W = 640;
+  const H = 218;
+  const pad = { top: 24, right: 16, bottom: 28, left: 48 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+  const maxQuota = 650;
+
+  const yOf = q => pad.top + (1 - Math.min(maxQuota, Math.max(0, q)) / maxQuota) * plotH;
+  const nodes = [];
+
+  // Horizontal Y gridlines (100€, 200€, 300€, 400€, 500€, 600€)
+  for (let val = 100; val <= 600; val += 100) {
+    const y = yOf(val);
+    nodes.push(svgEl('line', {
+      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
+      stroke: '#e2e0d5', 'stroke-width': 1
+    }));
+    nodes.push(svgEl('text', {
+      x: pad.left - 7, y: y + 4,
+      'text-anchor': 'end', fill: '#5b665e', 'font-size': 11
+    }, val + '€'));
+  }
+
+  // Divider between Reduced table (T1-T3) and General table (T4-T15)
+  const slotW = plotW / 15;
+  const divX = pad.left + 3 * slotW;
+  nodes.push(svgEl('line', {
+    x1: divX, y1: pad.top, x2: divX, y2: H - pad.bottom,
+    stroke: '#c6c3b6', 'stroke-width': 1, 'stroke-dasharray': '3 3'
+  }));
+
+  // 15 tier bars
+  const inspected = state.inspectTier || result.tier.tier;
+  for (let i = 0; i < result.tiers.length; i++) {
+    const t = result.tiers[i];
+    const barW = Math.max(12, slotW - 8);
+    const x = pad.left + i * slotW + (slotW - barW) / 2;
+    const y = yOf(t.quotaMin);
+    const h = Math.max(2, H - pad.bottom - y);
+    const isActive = t.active;
+    const isInspected = t.tier === inspected;
+    const fill = isActive ? '#2f5746' : (isInspected ? '#5c7c6d' : '#c6c3b6');
+
+    nodes.push(svgEl('rect', {
+      x, y, width: barW, height: h, rx: 4,
+      fill, 'data-tier': t.tier,
+      stroke: isInspected && !isActive ? '#252f28' : 'none',
+      'stroke-width': isInspected && !isActive ? 1.5 : 0
+    }));
+
+    nodes.push(svgEl('text', {
+      x: x + barW / 2, y: H - 9,
+      'text-anchor': 'middle',
+      fill: isActive ? '#2f5746' : '#5b665e',
+      'font-size': isActive ? 11.5 : 10.5,
+      'font-weight': isActive ? 700 : 500
+    }, 'T' + t.tier));
+
+    if (isActive || isInspected) {
+      nodes.push(svgEl('text', {
+        x: x + barW / 2, y: Math.max(13, y - 5),
+        'text-anchor': 'middle',
+        fill: isActive ? '#2f5746' : '#252f28',
+        'font-size': 10.5,
+        'font-weight': 700
+      }, Math.round(t.quotaMin) + '€'));
+    }
+  }
+
+  // Tarifa Plana €80 reference line
+  const tpY = yOf(TARIFA_PLANA_EUR);
+  nodes.push(svgEl('line', {
+    x1: pad.left, y1: tpY, x2: W - pad.right, y2: tpY,
+    stroke: '#9a5b13', 'stroke-width': state.plan === 'tarifa_plana' ? 2 : 1.3,
+    'stroke-dasharray': '5 4'
+  }));
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = calculateAutonomo(state);
+  state = res.config;
+
+  // Hero card
+  const pill = el('statusPill');
+  pill.dataset.regime = state.plan;
+  if (state.plan === 'tarifa_plana') {
+    pill.textContent = t.tarifaStatusLabel;
+    el('tarifaBanner').hidden = false;
+    el('tarifaBanner').textContent = t.tarifaNote
+      .replace('{save}', formatEur(res.tarifaSavingsMonthly))
+      .replace('{tier}', String(res.tier.tier));
+  } else {
+    pill.textContent = t.tierStatusLabel
+      .replace('{tier}', String(res.tier.tier))
+      .replace('{table}', res.tier.table === 'reduced' ? t.tableReduced : t.tableGeneral);
+    el('tarifaBanner').hidden = true;
+    el('tarifaBanner').textContent = '';
+  }
+
+  el('quotaValue').textContent = formatEur(res.ssQuotaMonthly);
+  el('takeHomeValue').textContent = formatEur(res.netTakeHomeMonthly);
+
+  // Segmented controls
+  for (const btn of document.querySelectorAll('[data-plan]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.plan === state.plan));
+  }
+  for (const btn of document.querySelectorAll('[data-irpf]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.irpf === state.irpfMode));
+  }
+  for (const btn of document.querySelectorAll('[data-type]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.type === state.autonomoType));
+  }
+  for (const btn of document.querySelectorAll('[data-year]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.year === state.yearRule));
+  }
+
+  // Numeric inputs sync
+  const grossEl = el('gross');
+  if (document.activeElement !== grossEl) grossEl.value = String(state.grossMonthly);
+  el('grossRange').value = String(Math.min(10000, state.grossMonthly));
+
+  const expEl = el('expenses');
+  if (document.activeElement !== expEl) expEl.value = String(state.expensesMonthly);
+  el('expRange').value = String(Math.min(5000, state.expensesMonthly));
+
+  // Breakdown cells
+  const dedPct = Math.round(res.genericDedRate * 100);
+  el('bdCompLabel').textContent = t.breakdownComputable.replace('{pct}', String(dedPct));
+  el('bdComp').textContent = formatEur(res.computableNetMonthly);
+  el('bdTierBase').textContent = `T${res.tier.tier} · ${formatEur(res.tier.baseMin)}`;
+  el('bdIrpfQ').textContent = formatEur(res.irpfQuarterly);
+  el('bdNetMonth').textContent = formatEur(res.netTakeHomeMonthly);
+  el('quarterlyReserve').textContent = t.quarterlyBox.replace('{total}', formatEur(res.quarterlyReserve));
+
+  // Inspected tier summary below chart
+  const inspTierNum = state.inspectTier || res.tier.tier;
+  const inspTier = res.tiers[inspTierNum - 1];
+  const rangeStr = inspTier.maxNet === Infinity
+    ? t.inspectRangeAbove.replace('{min}', formatEurShort(inspTier.minNet))
+    : `${formatEurShort(inspTier.minNet)} – ${formatEurShort(inspTier.maxNet)}`;
+  el('tierInspectBar').textContent =
+    `${t.inspectPrefix.replace('{tier}', String(inspTier.tier))}: ${rangeStr} · ${formatEur(inspTier.quotaMin)} – ${formatEur(inspTier.quotaMax)} (${t.inspectHint})`;
+
+  renderChart(res);
+}
+
+// Event wiring
+for (const btn of document.querySelectorAll('[data-plan]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, plan: btn.dataset.plan });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-irpf]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, irpfMode: btn.dataset.irpf });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-type]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, autonomoType: btn.dataset.type });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-year]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, yearRule: btn.dataset.year });
+    saveState();
+    render();
+  };
+}
+
+function updateGross(next) {
+  state = normalizeConfig({ ...state, grossMonthly: Math.max(0, next), inspectTier: 0 });
+  saveState();
+  render();
+}
+
+el('grossDown').onclick = () => updateGross(state.grossMonthly - 100);
+el('grossUp').onclick = () => updateGross(state.grossMonthly + 100);
+el('gross').oninput = () => {
+  const v = Number(el('gross').value);
+  if (Number.isFinite(v) && v >= 0) updateGross(v);
+};
+el('gross').onblur = () => { el('gross').value = String(state.grossMonthly); };
+el('grossRange').oninput = () => updateGross(Number(el('grossRange').value));
+
+function updateExpenses(next) {
+  state = normalizeConfig({ ...state, expensesMonthly: Math.max(0, next), inspectTier: 0 });
+  saveState();
+  render();
+}
+
+el('expDown').onclick = () => updateExpenses(state.expensesMonthly - 50);
+el('expUp').onclick = () => updateExpenses(state.expensesMonthly + 50);
+el('expenses').oninput = () => {
+  const v = Number(el('expenses').value);
+  if (Number.isFinite(v) && v >= 0) updateExpenses(v);
+};
+el('expenses').onblur = () => { el('expenses').value = String(state.expensesMonthly); };
+el('expRange').oninput = () => updateExpenses(Number(el('expRange').value));
+
+el('tramoSvg').addEventListener('pointerdown', e => {
+  const svg = el('tramoSvg');
+  if (!svg) return;
+  const bar = e.target.closest?.('[data-tier]');
+  if (bar) {
+    state = normalizeConfig({ ...state, inspectTier: Number(bar.getAttribute('data-tier')) });
+  } else {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const svgX = ((e.clientX - rect.left) / rect.width) * 640;
+    const t = Math.max(0, Math.min(0.999, (svgX - 48) / (640 - 48 - 16)));
+    state = normalizeConfig({ ...state, inspectTier: Math.floor(t * 15) + 1 });
+  }
+  saveState();
+  render();
+});
+
+el('copySummary').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = calculateAutonomo(state);
+  const irpfLabel = state.irpfMode === 'm130' ? t.irpfM130
+    : state.irpfMode === 'ret15' ? t.irpfRet15 : t.irpfRet7;
+  const text = t.summaryTemplate
+    .replace('{regime}', state.plan === 'tarifa_plana' ? t.planTarifa : t.planStandard)
+    .replace('{gross}', formatEur(state.grossMonthly))
+    .replace('{expenses}', formatEur(state.expensesMonthly))
+    .replace('{pct}', String(Math.round(res.genericDedRate * 100)))
+    .replace('{compNet}', formatEur(res.computableNetMonthly))
+    .replace('{tier}', String(res.tier.tier))
+    .replace('{ss}', formatEur(res.ssQuotaMonthly))
+    .replace('{irpfMode}', irpfLabel)
+    .replace('{irpfQ}', formatEur(res.irpfQuarterly))
+    .replace('{net}', formatEur(res.netTakeHomeMonthly));
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+    } else {
+      showToast(t.copyFallback);
+    }
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'es-autonomo-fee-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
