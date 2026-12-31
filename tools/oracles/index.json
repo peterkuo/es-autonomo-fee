@@ -1,0 +1,632 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "es-autonomo-fee",
+  "cases": [
+    {
+      "id": "ES-RETA-TARIFA-PLANA-2026",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "es-reta-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#Case-1",
+        "Seguridad Social Importass (RDL 13/2022)"
+      ],
+      "input": {
+        "grossMonthly": "2500.00",
+        "expensesMonthly": "500.00",
+        "plan": "tarifa_plana",
+        "irpfMode": "m130",
+        "autonomoType": "individual",
+        "yearRule": "2026"
+      },
+      "expected": {
+        "preNetMonthly": "200000",
+        "genericDedMonthly": "14000",
+        "computableNetMonthly": "186000",
+        "tierNumber": "8",
+        "tierTable": "general",
+        "minBaseEur": "120915",
+        "standardSsMonthly": "38088",
+        "ssQuotaMonthly": "8000",
+        "tarifaSavingsMonthly": "30088",
+        "irpfTaxBaseMonthly": "182400",
+        "irpfMonthly": "36480",
+        "irpfQuarterly": "109440",
+        "totalContribMonthly": "44480",
+        "netTakeHomeMonthly": "155520",
+        "quarterlyReserve": "133440",
+        "effectiveBurdenBps": "1779"
+      },
+      "derivation": [
+        "preNet = 2500.00 - 500.00 = 2000.00 EUR",
+        "genericDed (7%) = 140.00 EUR -> computableNet = 1860.00 EUR -> Tramo 8 (1850.01..2030.00), min base 1209.15 EUR",
+        "standardSs = round_half_up(1209.15 * 0.315) = 380.88 EUR; Tarifa Plana = 80.00 EUR -> savings = 300.88 EUR",
+        "irpfPreNet = 2000.00 - 80.00 = 1920.00; minus 5% (96.00 < 166.67 cap) = 1824.00 EUR",
+        "irpfMonthly = 1824.00 * 0.20 = 364.80 EUR; irpfQuarterly = 1094.40 EUR",
+        "netTakeHome = 2000.00 - 80.00 - 364.80 = 1555.20 EUR; reserve = 240.00 + 1094.40 = 1334.40 EUR"
+      ]
+    },
+    {
+      "id": "ES-RETA-INDIV-YIELD-2500-500",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "es-reta-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#Case-2",
+        "BOE-A-2022-12482"
+      ],
+      "input": {
+        "grossMonthly": "2500.00",
+        "expensesMonthly": "500.00",
+        "plan": "standard",
+        "irpfMode": "m130",
+        "autonomoType": "individual",
+        "yearRule": "2026"
+      },
+      "expected": {
+        "genericDedPct": "7",
+        "preNetMonthly": "200000",
+        "genericDedMonthly": "14000",
+        "computableNetMonthly": "186000",
+        "tierNumber": "8",
+        "minBaseEur": "120915",
+        "ssQuotaMonthly": "38088",
+        "irpfTaxBaseMonthly": "153816",
+        "irpfMonthly": "30763",
+        "irpfQuarterly": "92289",
+        "totalContribMonthly": "68851",
+        "netTakeHomeMonthly": "131149",
+        "quarterlyReserve": "206553"
+      },
+      "derivation": [
+        "computableNet = (2500 - 500) * (1 - 0.07) = 1860.00 EUR -> Tramo 8 (min base 1209.15)",
+        "ssQuota = round_half_up(1209.15 * 0.315) = 380.88 EUR",
+        "irpfPreNet = 2000.00 - 380.88 = 1619.12; * 0.95 = 1538.164 -> 1538.16 EUR",
+        "irpfMonthly = 1538.16 * 0.20 = 307.632 -> 307.63 EUR; quarterly = 922.89 EUR",
+        "netTakeHome = 2000.00 - 380.88 - 307.63 = 1311.49 EUR"
+      ]
+    },
+    {
+      "id": "ES-RETA-SOCIETARIO-YIELD-2500-500",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "es-reta-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#Case-3",
+        "BOE-A-2022-12482"
+      ],
+      "input": {
+        "grossMonthly": "2500.00",
+        "expensesMonthly": "500.00",
+        "plan": "standard",
+        "irpfMode": "m130",
+        "autonomoType": "societario",
+        "yearRule": "2026"
+      },
+      "expected": {
+        "genericDedPct": "3",
+        "preNetMonthly": "200000",
+        "genericDedMonthly": "6000",
+        "computableNetMonthly": "194000",
+        "tierNumber": "8",
+        "minBaseEur": "120915",
+        "ssQuotaMonthly": "38088"
+      },
+      "derivation": [
+        "Societario generic deduction = 3% -> 2000.00 * 0.03 = 60.00 EUR",
+        "computableNet = 1940.00 EUR -> Tramo 8 (1850.01..2030.00), min base 1209.15 -> 380.88 EUR"
+      ]
+    },
+    {
+      "id": "ES-RETA-REDUCED-T1-MIN",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "es-reta-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#Case-4",
+        "Seguridad Social Importass"
+      ],
+      "input": {
+        "grossMonthly": "537.63",
+        "expensesMonthly": "0.00",
+        "plan": "standard",
+        "irpfMode": "m130",
+        "autonomoType": "individual",
+        "yearRule": "2026"
+      },
+      "expected": {
+        "computableNetMonthly": "50000",
+        "tierNumber": "1",
+        "tierTable": "reduced",
+        "minBaseEur": "65359",
+        "maxBaseEur": "71894",
+        "ssQuotaMonthly": "20588",
+        "standardSsMaxMonthly": "22647"
+      },
+      "derivation": [
+        "537.63 * 0.07 = 37.6341 -> 37.63 EUR -> computableNet = 500.00 EUR (<= 670.00)",
+        "Reduced Tramo 1 min base = 653.59 -> * 0.315 = 205.88085 -> 205.88 EUR",
+        "Reduced Tramo 1 max base = 718.94 -> * 0.315 = 226.4661 -> 226.47 EUR"
+      ]
+    },
+    {
+      "id": "ES-RETA-GENERAL-T4-MIN",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "es-reta-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#Case-5",
+        "Seguridad Social Importass"
+      ],
+      "input": {
+        "grossMonthly": "1290.32",
+        "expensesMonthly": "0.00",
+        "plan": "standard",
+        "irpfMode": "m130",
+        "autonomoType": "individual",
+        "yearRule": "2026"
+      },
+      "expected": {
+        "computableNetMonthly": "120000",
+        "tierNumber": "4",
+        "tierTable": "general",
+        "minBaseEur": "95098",
+        "ssQuotaMonthly": "29956"
+      },
+      "derivation": [
+        "1290.32 * 0.07 = 90.3224 -> 90.32 EUR -> computableNet = 1200.00 EUR (1166.71..1300.00)",
+        "General Table Tramo 1 (T4) min base = 950.98 -> * 0.315 = 299.5587 -> 299.56 EUR"
+      ]
+    },
+    {
+      "id": "ES-RETA-DEFAULT-2500-400",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "es-reta-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "tools/verify.mjs",
+        "docs/REVIEW.md"
+      ],
+      "input": {
+        "grossMonthly": "2500.00",
+        "expensesMonthly": "400.00",
+        "plan": "standard",
+        "irpfMode": "m130",
+        "autonomoType": "individual",
+        "yearRule": "2026"
+      },
+      "expected": {
+        "preNetMonthly": "210000",
+        "genericDedMonthly": "14700",
+        "computableNetMonthly": "195300",
+        "tierNumber": "8",
+        "ssQuotaMonthly": "38088",
+        "irpfTaxBaseMonthly": "163316",
+        "irpfMonthly": "32663",
+        "irpfQuarterly": "97989",
+        "netTakeHomeMonthly": "139249"
+      },
+      "derivation": [
+        "preNet = 2500 - 400 = 2100.00; -7% (147.00) = 1953.00 -> Tramo 8 -> 380.88 EUR",
+        "irpfPreNet = 2100.00 - 380.88 = 1719.12; * 0.95 = 1633.164 -> 1633.16",
+        "irpfMonthly = 1633.16 * 0.20 = 326.632 -> 326.63; quarterly = 979.89",
+        "netTakeHome = 2100.00 - 380.88 - 326.63 = 1392.49 EUR"
+      ]
+    },
+    {
+      "id": "ES-RETA-2025-SOCIETARIO-T9",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "es-reta-2025",
+      "evaluationDate": "2025-06-01",
+      "sourceRefs": [
+        "tools/verify.mjs",
+        "BOE-A-2022-12482"
+      ],
+      "input": {
+        "grossMonthly": "2500.00",
+        "expensesMonthly": "400.00",
+        "plan": "standard",
+        "irpfMode": "m130",
+        "autonomoType": "societario",
+        "yearRule": "2025"
+      },
+      "expected": {
+        "ratePermille": "314",
+        "computableNetMonthly": "203700",
+        "tierNumber": "9",
+        "minBaseEur": "127451",
+        "ssQuotaMonthly": "40020"
+      },
+      "derivation": [
+        "2100.00 * (1 - 0.03) = 2037.00 EUR -> Tramo 9 (2030.01..2330.00), min base 1274.51",
+        "2025 rate = 31.4% (incl. 0.8% MEI): 1274.51 * 0.314 = 400.19614 -> 400.20 EUR"
+      ]
+    },
+    {
+      "id": "ES-RETA-TOP-T15-RET15",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "es-reta-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "tools/verify.mjs",
+        "BOE-A-2022-12482"
+      ],
+      "input": {
+        "grossMonthly": "8000.00",
+        "expensesMonthly": "500.00",
+        "plan": "standard",
+        "irpfMode": "ret15",
+        "autonomoType": "individual",
+        "yearRule": "2026"
+      },
+      "expected": {
+        "computableNetMonthly": "697500",
+        "tierNumber": "15",
+        "minBaseEur": "192810",
+        "ssQuotaMonthly": "60735",
+        "irpfMonthly": "120000",
+        "irpfQuarterly": "360000"
+      },
+      "derivation": [
+        "preNet = 7500.00; -7% = 6975.00 EUR (> 6000.00) -> Tramo 15 (min base 1928.10)",
+        "1928.10 * 0.315 = 607.3515 -> 607.35 EUR",
+        "Invoice withholding 15% of 8000.00 = 1200.00 EUR/mo -> 3600.00 EUR/qtr"
+      ]
+    },
+    {
+      "id": "ES-RETA-TARIFA-RET7",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "es-reta-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "grossMonthly": "2500.00",
+        "expensesMonthly": "400.00",
+        "plan": "tarifa_plana",
+        "irpfMode": "ret7",
+        "autonomoType": "individual",
+        "yearRule": "2026"
+      },
+      "expected": {
+        "ssQuotaMonthly": "8000",
+        "tarifaSavingsMonthly": "30088",
+        "irpfMonthly": "17500",
+        "irpfQuarterly": "52500"
+      },
+      "derivation": [
+        "Tarifa Plana = 80.00 EUR; standard Tramo 8 = 380.88 EUR -> savings = 300.88 EUR",
+        "New autonomo invoice withholding 7% of 2500.00 = 175.00 EUR/mo -> 525.00 EUR/qtr"
+      ]
+    },
+    {
+      "id": "ES-RETA-M130-SIMPLIFIED-CAP",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "es-reta-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "AEAT Modelo 130 (EUR 2,000/yr simplified deduction cap)"
+      ],
+      "input": {
+        "grossMonthly": "6000.00",
+        "expensesMonthly": "0.00",
+        "plan": "standard",
+        "irpfMode": "m130",
+        "autonomoType": "individual",
+        "yearRule": "2026"
+      },
+      "expected": {
+        "computableNetMonthly": "558000",
+        "tierNumber": "14",
+        "minBaseEur": "173203",
+        "ssQuotaMonthly": "54559",
+        "irpfTaxBaseMonthly": "528774",
+        "irpfMonthly": "105755",
+        "irpfQuarterly": "317265"
+      },
+      "derivation": [
+        "computableNet = 6000.00 * 0.93 = 5580.00 EUR -> Tramo 14 (4050.01..6000.00), min base 1732.03",
+        "ssQuota = round_half_up(1732.03 * 0.315) = 545.59 EUR",
+        "irpfPreNet = 6000.00 - 545.59 = 5454.41 EUR; 5% = 272.72 > 2000/12 cap",
+        "irpfTaxBase = round_half_up((12 * 545441 - 200000) / 12) = 528774 cents (5287.74 EUR)",
+        "irpfMonthly = round_half_up(528774 * 20 / 100) = 105755 cents (1057.55 EUR); quarterly = 3172.65 EUR"
+      ]
+    },
+    {
+      "id": "ES-RETA-ZERO-GROSS",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "es-reta-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "BOE-A-2022-12482"
+      ],
+      "input": {
+        "grossMonthly": "0.00",
+        "expensesMonthly": "400.00",
+        "plan": "standard",
+        "irpfMode": "m130",
+        "autonomoType": "individual",
+        "yearRule": "2026"
+      },
+      "expected": {
+        "preNetMonthly": "0",
+        "computableNetMonthly": "0",
+        "tierNumber": "1",
+        "ssQuotaMonthly": "20588",
+        "irpfMonthly": "0",
+        "netTakeHomeMonthly": "-60588",
+        "effectiveBurdenBps": "0"
+      },
+      "derivation": [
+        "gross=0, expenses=400 -> preNet clamped to 0 -> Tramo 1 min quota 205.88 EUR",
+        "irpf=0, netTakeHome = 0 - 400 - 205.88 = -605.88 EUR; effectiveBurdenBps = 0"
+      ]
+    },
+    {
+      "id": "ES-RETA-T1-T2-BOUNDARY-670-01",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "es-reta-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "Seguridad Social Importass (Tramo 1 <= 670.00 vs Tramo 2 >= 670.01)"
+      ],
+      "input": {
+        "grossMonthly": "720.44",
+        "expensesMonthly": "0.00",
+        "plan": "standard",
+        "irpfMode": "m130",
+        "autonomoType": "individual",
+        "yearRule": "2026"
+      },
+      "expected": {
+        "computableNetMonthly": "67001",
+        "tierNumber": "2",
+        "minBaseEur": "71895",
+        "ssQuotaMonthly": "22647"
+      },
+      "derivation": [
+        "720.44 * 0.07 = 50.4308 -> 50.43 -> computableNet = 670.01 EUR (enters Tramo 2)",
+        "Tramo 2 min base = 718.95 -> * 0.315 = 226.46925 -> 226.47 EUR"
+      ]
+    },
+    {
+      "id": "ES-RETA-FLOAT-FIX-RET15",
+      "kind": "historical-regression",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "es-reta-2025",
+      "evaluationDate": "2025-06-01",
+      "sourceRefs": [
+        "CALCULATOR-KIT-MIGRATION differential audit (IEEE-754 half-cent fix)"
+      ],
+      "input": {
+        "grossMonthly": "34288.70",
+        "expensesMonthly": "9781.65",
+        "plan": "standard",
+        "irpfMode": "ret15",
+        "autonomoType": "individual",
+        "yearRule": "2025"
+      },
+      "expected": {
+        "irpfMonthly": "514331",
+        "irpfQuarterly": "1542993",
+        "totalContribMonthly": "574873",
+        "netTakeHomeMonthly": "1875832",
+        "quarterlyReserve": "1724619"
+      },
+      "derivation": [
+        "Exact rational: 34288.70 * 0.15 = 5143.305 -> HALF_UP = 5143.31 EUR (legacy float gave 5143.30)",
+        "2025 T15 min base 1928.10 * 0.314 = 605.4234 -> 605.42 EUR",
+        "total = 605.42 + 5143.31 = 5748.73 EUR; net = 34288.70 - 9781.65 - 5748.73 = 18758.32 EUR"
+      ]
+    },
+    {
+      "id": "ES-RETA-FLOAT-FIX-DED3",
+      "kind": "historical-regression",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "es-reta-2025",
+      "evaluationDate": "2025-06-01",
+      "sourceRefs": [
+        "CALCULATOR-KIT-MIGRATION differential audit (IEEE-754 half-cent fix)"
+      ],
+      "input": {
+        "grossMonthly": "48899.38",
+        "expensesMonthly": "48303.88",
+        "plan": "tarifa_plana",
+        "irpfMode": "ret15",
+        "autonomoType": "societario",
+        "yearRule": "2025"
+      },
+      "expected": {
+        "preNetMonthly": "59550",
+        "genericDedMonthly": "1787",
+        "computableNetMonthly": "57763"
+      },
+      "derivation": [
+        "preNet = 48899.38 - 48303.88 = 595.50 EUR",
+        "Exact rational: 595.50 * 0.03 = 17.865 -> HALF_UP = 17.87 EUR (legacy float gave 17.86)",
+        "computableNet = 595.50 - 17.87 = 577.63 EUR"
+      ]
+    },
+    {
+      "id": "ES-RETA-FLOAT-FIX-M130",
+      "kind": "historical-regression",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "es-reta-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "CALCULATOR-KIT-MIGRATION differential audit (IEEE-754 half-cent fix)"
+      ],
+      "input": {
+        "grossMonthly": "2505.37",
+        "expensesMonthly": "0.00",
+        "plan": "standard",
+        "irpfMode": "m130",
+        "autonomoType": "individual",
+        "yearRule": "2026"
+      },
+      "expected": {
+        "computableNetMonthly": "232999",
+        "tierNumber": "9",
+        "ssQuotaMonthly": "40147",
+        "irpfTaxBaseMonthly": "199871",
+        "irpfMonthly": "39974"
+      },
+      "derivation": [
+        "2505.37 * 0.07 = 175.3759 -> 175.38 -> computableNet = 2329.99 EUR (Tier 9, SS = 401.47)",
+        "irpfPreNet = 2505.37 - 401.47 = 2103.90 EUR",
+        "Exact rational: 2103.90 * 0.95 = 1998.705 -> HALF_UP = 1998.71 EUR (legacy float gave 1998.70)"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "ES-RETA-AMOUNT-001: EUR amounts with 2 decimals up to 50,000.00 EUR, non-negative, comma grouping",
+      "digits": 2,
+      "decimal": ".",
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "5000000",
+      "grouped": [
+        "2,500.00",
+        250000
+      ],
+      "extra": [
+        [
+          "-1",
+          null
+        ],
+        [
+          "50000.01",
+          null
+        ],
+        [
+          "123.456",
+          null
+        ],
+        [
+          "２５００",
+          250000
+        ],
+        [
+          "2500.5",
+          250050
+        ]
+      ]
+    },
+    "fields": {
+      "grossMonthlyField": {
+        "basis": "ES-RETA-FIELD-001: Invalid gross input retracts cuota and recovers cleanly",
+        "field": "grossMonthly",
+        "outputId": "ssQuotaMonthly",
+        "valid": [
+          "2500.00",
+          38088
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-5",
+            null
+          ],
+          [
+            "50000.01",
+            null
+          ],
+          [
+            "12.345",
+            null
+          ],
+          [
+            "abc",
+            null
+          ],
+          [
+            "0",
+            20588
+          ],
+          [
+            "2,500.00",
+            38088
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "tramo1To2Boundary": {
+        "basis": "ES-RETA-T1-T2-670: Computable net 670.00 stays Tramo 1 (205.88 EUR) while 670.01 steps to Tramo 2 (226.47 EUR)",
+        "field": "grossMonthly",
+        "outputId": "ssQuotaMonthly",
+        "before": [
+          {
+            "grossMonthly": "720.42",
+            "expensesMonthly": "0.00"
+          },
+          20588
+        ],
+        "at": [
+          {
+            "grossMonthly": "720.43",
+            "expensesMonthly": "0.00"
+          },
+          20588
+        ],
+        "after": [
+          {
+            "grossMonthly": "720.44",
+            "expensesMonthly": "0.00"
+          },
+          22647
+        ]
+      },
+      "yearRuleBoundary": {
+        "basis": "ES-RETA-YEAR-2025-2026: 2025 uses 31.4% (incl. 0.8% MEI) and 2026 uses 31.5% (incl. 0.9% MEI)",
+        "field": "yearRule",
+        "outputId": "ssQuotaMonthly",
+        "before": [
+          {
+            "grossMonthly": "2500.00",
+            "expensesMonthly": "400.00",
+            "autonomoType": "societario",
+            "yearRule": "2025"
+          },
+          40020
+        ],
+        "at": [
+          {
+            "grossMonthly": "2500.00",
+            "expensesMonthly": "400.00",
+            "autonomoType": "societario",
+            "yearRule": "2026"
+          },
+          40147
+        ],
+        "after": [
+          {
+            "grossMonthly": "2500.00",
+            "expensesMonthly": "400.00",
+            "autonomoType": "individual",
+            "yearRule": "2026"
+          },
+          38088
+        ]
+      }
+    }
+  }
+}

@@ -29,6 +29,7 @@
 }
 
 body {
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   min-height: 100vh;
@@ -38,6 +39,7 @@ body {
 }
 
 main {
+  grid-template-columns: minmax(0, 1fr);
   width: min(100%, 48rem);
   min-width: 0;
   display: grid;
@@ -125,7 +127,19 @@ button, select, input[type="number"], #offline {
 button:active { filter: brightness(0.92) }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
 
+.review-banner {
+  background: var(--gold-soft);
+  color: var(--gold);
+  border: 1px solid #e6d2aa;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .card {
+  grid-template-columns: minmax(0, 1fr);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -211,6 +225,7 @@ button:active { filter: brightness(0.92) }
 }
 
 .field {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 6px;
   min-width: 0;
@@ -423,6 +438,31 @@ input[type="range"] {
   .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
 
+@media (min-width: 960px) {
+  main {
+    width: min(100%, 68rem);
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.18fr);
+    grid-template-areas:
+      "topbar topbar"
+      "review review"
+      "hero chart"
+      "controls chart";
+    gap: 14px 16px;
+    align-items: start;
+  }
+  .topbar { grid-area: topbar }
+  #reviewBanner { grid-area: review }
+  .hero-card { grid-area: hero }
+  .controls-card { grid-area: controls }
+  .chart-card {
+    grid-area: chart;
+    align-self: stretch;
+    align-content: start;
+  }
+  .num-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
 /* Help dialog & template update/history/footer rules */
 dialog {
   color: inherit;
@@ -523,9 +563,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
 #toast.has-action { pointer-events: auto }
 #undoBtn[hidden] { display: none }
 #undoBtn {
-  min-width: auto;
-  min-height: 36px;
-  padding: 4px 12px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
@@ -541,3 +581,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     scroll-behavior: auto !important;
   }
 }
+
+@media (max-width: 600px) {
+  :root { --top-gap: 12px; }
+}
+
+dialog #language { max-width: 100%; min-height: 44px; margin-block: 8px; }

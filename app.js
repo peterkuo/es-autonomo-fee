@@ -274,11 +274,26 @@ function render() {
   const res = calculateAutonomo(state);
   state = res.config;
 
+  // Review-due yellow banner (R130 / R196 — keeps calculator open)
+  const reviewBanner = el('reviewBanner');
+  if (reviewBanner) {
+    const notice = typeof checkLawReviewNotice === 'function' ? checkLawReviewNotice() : res.lawReviewNotice;
+    if (notice && notice.due) {
+      reviewBanner.hidden = false;
+      reviewBanner.textContent = t.reviewDueNotice.replace('{date}', LAW_META.reviewDue);
+    } else {
+      reviewBanner.hidden = true;
+      reviewBanner.textContent = '';
+    }
+  }
+
   // Hero card
   const pill = el('statusPill');
   pill.dataset.regime = state.plan;
   if (state.plan === 'tarifa_plana') {
-    pill.textContent = t.tarifaStatusLabel;
+    pill.textContent = t.tarifaStatusLabel
+      .replace('{tier}', String(res.tier.tier))
+      .replace('{std}', formatEur(res.standardSsMonthly));
     el('tarifaBanner').hidden = false;
     el('tarifaBanner').textContent = t.tarifaNote
       .replace('{save}', formatEur(res.tarifaSavingsMonthly))
@@ -311,11 +326,11 @@ function render() {
   // Numeric inputs sync
   const grossEl = el('gross');
   if (document.activeElement !== grossEl) grossEl.value = String(state.grossMonthly);
-  el('grossRange').value = String(Math.min(10000, state.grossMonthly));
+  syncAmountRange(el('grossRange'), state.grossMonthly, 0, 10000, 50);
 
   const expEl = el('expenses');
   if (document.activeElement !== expEl) expEl.value = String(state.expensesMonthly);
-  el('expRange').value = String(Math.min(5000, state.expensesMonthly));
+  syncAmountRange(el('expRange'), state.expensesMonthly, 0, 5000, 25);
 
   // Breakdown cells
   const dedPct = Math.round(res.genericDedRate * 100);
@@ -326,14 +341,25 @@ function render() {
   el('bdNetMonth').textContent = formatEur(res.netTakeHomeMonthly);
   el('quarterlyReserve').textContent = t.quarterlyBox.replace('{total}', formatEur(res.quarterlyReserve));
 
-  // Inspected tier summary below chart
+  // Inspected tier summary below chart (distinguish active vs inspected & show delta to next tier)
   const inspTierNum = state.inspectTier || res.tier.tier;
   const inspTier = res.tiers[inspTierNum - 1];
   const rangeStr = inspTier.maxNet === Infinity
     ? t.inspectRangeAbove.replace('{min}', formatEurShort(inspTier.minNet))
     : `${formatEurShort(inspTier.minNet)} – ${formatEurShort(inspTier.maxNet)}`;
+  const isOtherTier = Boolean(state.inspectTier && state.inspectTier !== res.tier.tier);
+  const headLabel = isOtherTier
+    ? t.inspectViewingOther.replace('{tier}', String(inspTier.tier)).replace('{current}', String(res.tier.tier))
+    : t.inspectPrefix.replace('{tier}', String(inspTier.tier));
+  let deltaNote = '';
+  if (!isOtherTier && res.tier.maxNet !== Infinity) {
+    const gap = Math.max(0.01, +(res.tier.maxNet - res.computableNetMonthly + 0.01).toFixed(2));
+    deltaNote = t.inspectNextDelta
+      .replace('{delta}', formatEur(gap))
+      .replace('{next}', String(res.tier.tier + 1));
+  }
   el('tierInspectBar').textContent =
-    `${t.inspectPrefix.replace('{tier}', String(inspTier.tier))}: ${rangeStr} · ${formatEur(inspTier.quotaMin)} – ${formatEur(inspTier.quotaMax)} (${t.inspectHint})`;
+    `${headLabel}: ${rangeStr} · ${formatEur(inspTier.quotaMin)} – ${formatEur(inspTier.quotaMax)}${deltaNote} (${t.inspectHint})`;
 
   renderChart(res);
 }
@@ -380,10 +406,19 @@ function updateGross(next) {
 el('grossDown').onclick = () => updateGross(state.grossMonthly - 100);
 el('grossUp').onclick = () => updateGross(state.grossMonthly + 100);
 el('gross').oninput = () => {
-  const v = Number(el('gross').value);
-  if (Number.isFinite(v) && v >= 0) updateGross(v);
+  const raw = el('gross').value.trim();
+  if (!raw) return;
+  const parsed = CalculatorKit.parseStrictInputNumber(raw, { digits: 2, decimal: '.', group: ',', signed: false, min: 0n, max: 5000000n });
+  if (parsed.status === 'ok') updateGross(Number(parsed.value) / 100);
 };
-el('gross').onblur = () => { el('gross').value = String(state.grossMonthly); };
+el('gross').onblur = () => {
+  const raw = el('gross').value.trim();
+  if (raw) {
+    const parsed = CalculatorKit.parseStrictInputNumber(raw, { digits: 2, decimal: '.', group: ',', signed: false, min: 0n, max: 5000000n });
+    if (parsed.status !== 'ok') showToast(messages[currentLang()].inputRangeHint, { durationMs: 2400 });
+  }
+  el('gross').value = String(state.grossMonthly);
+};
 el('grossRange').oninput = () => updateGross(Number(el('grossRange').value));
 
 function updateExpenses(next) {
@@ -395,10 +430,19 @@ function updateExpenses(next) {
 el('expDown').onclick = () => updateExpenses(state.expensesMonthly - 50);
 el('expUp').onclick = () => updateExpenses(state.expensesMonthly + 50);
 el('expenses').oninput = () => {
-  const v = Number(el('expenses').value);
-  if (Number.isFinite(v) && v >= 0) updateExpenses(v);
+  const raw = el('expenses').value.trim();
+  if (!raw) return;
+  const parsed = CalculatorKit.parseStrictInputNumber(raw, { digits: 2, decimal: '.', group: ',', signed: false, min: 0n, max: 5000000n });
+  if (parsed.status === 'ok') updateExpenses(Number(parsed.value) / 100);
 };
-el('expenses').onblur = () => { el('expenses').value = String(state.expensesMonthly); };
+el('expenses').onblur = () => {
+  const raw = el('expenses').value.trim();
+  if (raw) {
+    const parsed = CalculatorKit.parseStrictInputNumber(raw, { digits: 2, decimal: '.', group: ',', signed: false, min: 0n, max: 5000000n });
+    if (parsed.status !== 'ok') showToast(messages[currentLang()].inputRangeHint, { durationMs: 2400 });
+  }
+  el('expenses').value = String(state.expensesMonthly);
+};
 el('expRange').oninput = () => updateExpenses(Number(el('expRange').value));
 
 el('tramoSvg').addEventListener('pointerdown', e => {
@@ -488,3 +532,17 @@ window.addEventListener('unhandledrejection', () => {
 });
 
 translate();
+
+// Anchor the original step at the accepted amount. Keep the window while
+// dragging so the opposite arrow can return to the starting amount.
+function syncAmountRange(range, value, low, high, step) {
+  const ticks = n => Math.floor(n / step + 1e-8);
+  const offset = (value - Number(range.min)) / step;
+  if (Number(range.step) !== step || value < Number(range.min) ||
+      value > Number(range.max) || Math.abs(offset - Math.round(offset)) > 1e-8) {
+    range.step = String(step);
+    range.min = String(+(value - Math.max(0, ticks(value - low)) * step).toFixed(8));
+    range.max = String(+(value + Math.max(0, ticks(high - value)) * step).toFixed(8));
+  }
+  range.value = String(value);
+}

@@ -382,3 +382,62 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('calculator-kit runtime, LAW_META reviewDue, and independent oracles match exactly', () => {
+  const page = read('index.html');
+  assert.match(page, /<script defer src="\.\/calc-kit\.js"><\/script>\s*<script defer src="\.\/calc-descriptor\.js"><\/script>\s*<script defer src="\.\/calc\.js"><\/script>/);
+  assert.ok(calc.LAW_META && calc.LAW_META.region === 'ES');
+  for (const key of ['region', 'taxYear', 'effectiveFrom', 'reviewDue', 'authority', 'officialUrl']) {
+    assert.ok(calc.LAW_META[key], 'LAW_META missing ' + key);
+  }
+  assert.equal(calc.checkLawReviewNotice(new Date('2027-01-10T12:00:00Z')).due, false);
+  assert.equal(calc.checkLawReviewNotice(new Date('2027-01-20T12:00:00Z')).due, true);
+
+  const ck = createRequire(import.meta.url)('../calc-kit.js');
+  const cd = createRequire(import.meta.url)('../calc-descriptor.js');
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  const engine = ck.createCalculatorEngine(cd);
+
+  for (const oc of oracleDoc.cases) {
+    const res = engine.evaluate(oc.input, { evaluationDate: oc.evaluationDate });
+    assert.equal(res.actionsAllowed, true, oc.id);
+    for (const [k, v] of Object.entries(oc.expected)) {
+      const got = typeof res.snapshot.outputs[k] === 'bigint' ? res.snapshot.outputs[k].toString() : res.snapshot.outputs[k];
+      assert.equal(got, v, `${oc.id}.${k}`);
+    }
+    const viaAdapter = calc.calculateAutonomo({
+      grossMonthly: Number(oc.input.grossMonthly),
+      expensesMonthly: Number(oc.input.expensesMonthly),
+      plan: oc.input.plan,
+      irpfMode: oc.input.irpfMode,
+      autonomoType: oc.input.autonomoType,
+      yearRule: oc.input.yearRule
+    }, { evaluationDate: oc.evaluationDate });
+    assert.equal(Math.round(viaAdapter.ssQuotaMonthly * 100), Number(res.snapshot.outputs.ssQuotaMonthly), `${oc.id}.adapter.ss`);
+    assert.equal(Math.round(viaAdapter.netTakeHomeMonthly * 100), Number(res.snapshot.outputs.netTakeHomeMonthly), `${oc.id}.adapter.net`);
+  }
+
+  // Conservation properties across key scenarios
+  for (const s of [
+    { grossMonthly: 2500, expensesMonthly: 400, plan: 'standard', irpfMode: 'm130', autonomoType: 'individual', yearRule: '2026' },
+    { grossMonthly: 34288.70, expensesMonthly: 9781.65, plan: 'standard', irpfMode: 'ret15', autonomoType: 'individual', yearRule: '2025' },
+    { grossMonthly: 48899.38, expensesMonthly: 48303.88, plan: 'tarifa_plana', irpfMode: 'ret15', autonomoType: 'societario', yearRule: '2025' },
+    { grossMonthly: 0, expensesMonthly: 400, plan: 'standard', irpfMode: 'm130', autonomoType: 'individual', yearRule: '2026' }
+  ]) {
+    const r = calc.calculateAutonomo(s);
+    assert.equal(Math.round((r.preNetMonthly - r.genericDedMonthly) * 100), Math.round(r.computableNetMonthly * 100));
+    assert.equal(Math.round((r.ssQuotaMonthly + r.irpfMonthly) * 100), Math.round(r.totalContribMonthly * 100));
+    assert.equal(Math.round((r.netTakeHomeMonthly + r.totalContribMonthly + s.expensesMonthly) * 100), Math.round(s.grossMonthly * 100));
+    assert.equal(Math.round(r.quarterlyReserve * 100), Math.round(r.totalContribMonthly * 300));
+  }
+
+  // Legacy state.v1 normalization + corrupt storage resilience
+  const migrated = calc.normalizeConfig({ grossMonthly: '3250.50', expensesMonthly: 400, plan: 'tarifa_plana', irpfMode: 'ret7', autonomoType: 'societario', yearRule: '2025', inspectTier: 9 });
+  assert.deepEqual(migrated, { grossMonthly: 3250.5, expensesMonthly: 400, plan: 'tarifa_plana', irpfMode: 'ret7', autonomoType: 'societario', yearRule: '2025', inspectTier: 9 });
+  const fallback = calc.normalizeConfig({ grossMonthly: -5, expensesMonthly: 'bad', plan: 'unknown', irpfMode: 'bad', inspectTier: 0 });
+  assert.equal(fallback.grossMonthly, 0);
+  assert.equal(fallback.expensesMonthly, 400);
+  assert.equal(fallback.plan, 'standard');
+  assert.equal(fallback.irpfMode, 'm130');
+  assert.equal(fallback.inspectTier, 0);
+});
